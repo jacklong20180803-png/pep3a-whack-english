@@ -98,6 +98,29 @@ h1{font-size:28px;margin:6px 0 4px;text-align:center;color:#2b5d1e;text-shadow:0
 .fcard.cur{outline:4px solid #ffcf3f}
 .fcard.off,.badge.off{opacity:.45;cursor:default}
 .badge.off .fe{filter:grayscale(1)}
+.optrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pk{display:flex;gap:10px;min-height:calc(100vh - 60px)}
+.pkhalf{flex:1;background:rgba(255,255,255,.6);border-radius:20px;padding:12px;position:relative;display:flex;flex-direction:column;gap:10px}
+.pkhalf.kid{border:4px solid #5cc85c}.pkhalf.adult{border:4px solid #4a90e2}
+.pkmid{width:100px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-weight:800;text-align:center}
+.pkhead{display:flex;justify-content:space-between;align-items:center;font-size:22px;font-weight:800}
+.pkscore{font-size:40px;color:#ff7a00}
+.pkprompt{background:#fff;border-radius:16px;min-height:86px;display:flex;align-items:center;justify-content:center;gap:12px;padding:6px}
+.pkopts{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1}
+.pkbtn{border:0;border-radius:22px 22px 14px 14px;background:#9c6b3d;min-height:96px;box-shadow:0 6px 0 #6b4520;cursor:pointer;font-family:inherit;touch-action:manipulation;padding:8px}
+.pksign{display:inline-block;background:#fffbe8;border:3px solid #b07a3c;border-radius:10px;padding:6px 10px;font-size:26px;font-weight:800;color:#1f3f8f;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pkbtn.ok{background:#5cc85c;box-shadow:0 6px 0 #3a933a}
+.pkbtn.bad{background:#d9534f;animation:shake .3s}
+.pkbtn.ans{outline:6px solid #ffcf3f}
+.pklock{position:absolute;inset:0;background:rgba(60,60,60,.45);border-radius:18px;display:none;align-items:center;justify-content:center;color:#fff;font-size:26px;font-weight:800;z-index:5;text-align:center;padding:10px}
+.pklock.on{display:flex}
+@media (orientation:portrait){
+ .pk{flex-direction:column}
+ .pkhalf.adult{order:0;transform:rotate(180deg)}
+ .pkmid{order:1;width:auto;flex-direction:row}
+ .pkhalf.kid{order:2}
+ .pkbtn{min-height:70px}.pksign{font-size:22px}
+}
 /* result */
 .result{background:#fff;border-radius:24px;padding:26px;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.12)}
 .result .bigstars{font-size:60px;color:#ffb400;letter-spacing:6px}
@@ -179,7 +202,7 @@ const Q_PER_GAME = 10, SPELL_PER_GAME = 8, Q_TIME = 15000;
 const KEY = 'pep3a-whack-v1';
 let S = load();
 function load(){ try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.stars) return Object.assign(def(), s);}catch(e){} return def(); }
-function def(){ return {stars:{}, w:{}, set:{rate:0.8, unlockAll:false}, log:[], best:{}, badges:{}, pet:'🐹'}; }
+function def(){ return {stars:{}, w:{}, set:{rate:0.8, unlockAll:false}, log:[], best:{}, badges:{}, pet:'🐹', pk:{kid:0,adult:0,draw:0}}; }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 function ws(id){ return S.w[id] || (S.w[id] = {r:0,x:0,s:0}); }
 function record(id, ok){ const w = ws(id); if(ok){w.r++; w.s++;} else {w.x++; w.s=0;} save(); }
@@ -270,6 +293,8 @@ function home(){
  });
  h += `<div class="card" onclick="review()" style="background:#fff7e6"><div class="em">📕</div><div class="u">复习</div>
   <div class="n">错词本</div><div class="z">${weak.length ? `有 <b>${weak.length}</b> 个词要再练练` : '暂时没有错词，真棒！'}</div></div>
+ <div class="card" onclick="pkSetup()" style="background:#eaf3ff"><div class="em">⚔️</div><div class="u">两人对战</div>
+  <div class="n">亲子 PK</div><div class="z">${esc(S.set.kidName||'宝贝')} ${S.pk.kid} 胜 · 大人 ${S.pk.adult} 胜</div></div>
  </div><div style="text-align:center;margin-top:20px"><button class="btn gray small" onclick="parent_()">👨‍👩‍👦 家长</button></div>`;
  app.innerHTML = h;
 }
@@ -521,6 +546,116 @@ function album(){
   <h3 style="margin:22px 0 8px">单元徽章 · 打败每个单元的地鼠大王获得</h3><div class="fgrid">${badges}</div>`;
 }
 
+// ===== 亲子 PK =====
+// 同一台平板两人抢答：横屏左右分，竖屏上下分（大人那半边倒过来，面对面玩）
+let PKC = null;
+const PK_TIME = 12000;
+function pkConf(){
+ return PKC || (PKC = {units: UNITS.map((_,i)=>unitOpen(i)), mode:2, rounds:10, adult:'爸爸', handicap:1});
+}
+function pkSetup(){
+ clearTimers();
+ const c = pkConf(), kid = S.set.kidName || '宝贝', r = S.pk;
+ const opt = (on, js, txt)=>`<button class="btn small ${on?'':'gray'}" onclick="${js};pkSetup()">${txt}</button>`;
+ app.innerHTML = `<div class="bar"><button class="btn gray small" onclick="home()">◀ 返回</button><div class="grow">⚔️ 亲子 PK</div></div>
+ <div class="panel"><h3>战绩</h3><div style="font-size:22px">${S.pet} ${esc(kid)} <b>${r.kid}</b> 胜 · ${c.adult==='妈妈'?'👩':'👨'} 大人 <b>${r.adult}</b> 胜 · 平局 ${r.draw}</div></div>
+ <div class="panel"><h3>选单元（可多选）</h3><div class="optrow">${UNITS.map((U,i)=>opt(c.units[i], `PKC.units[${i}]=!PKC.units[${i}]`, `U${i+1} ${U.zh}`)).join('')}</div></div>
+ <div class="panel"><h3>玩法</h3><div class="optrow">${opt(c.mode===2,'PKC.mode=2','👀 看图抢答')}${opt(c.mode===1,'PKC.mode=1','🔊 听音抢答')}</div>
+  <h3 style="margin-top:14px">题数</h3><div class="optrow">${opt(c.rounds===10,'PKC.rounds=10','10 题')}${opt(c.rounds===20,'PKC.rounds=20','20 题')}</div>
+  <h3 style="margin-top:14px">对手</h3><div class="optrow">${opt(c.adult==='爸爸',"PKC.adult='爸爸'",'👨 爸爸')}${opt(c.adult==='妈妈',"PKC.adult='妈妈'",'👩 妈妈')}
+   <span style="margin-left:10px">孩子名字：<input id="kidname" value="${esc(kid)}" maxlength="6" style="font-size:16px;width:90px;padding:4px" onchange="S.set.kidName=this.value.trim()||'宝贝';save()"></span></div>
+  <h3 style="margin-top:14px">让分</h3><div class="optrow">${opt(c.handicap===0,'PKC.handicap=0','公平')}${opt(c.handicap===1,'PKC.handicap=1','大人每题晚 1 秒')}${opt(c.handicap===2,'PKC.handicap=2','大人每题晚 2 秒')}</div></div>
+ <div style="text-align:center"><button class="btn green" style="font-size:24px;padding:14px 40px" onclick="pkStart()">⚔️ 开始 PK</button>
+ <div style="color:#888;font-size:14px;margin-top:8px">平板横放：左边孩子、右边大人。竖放平摊在两人中间：下面孩子、上面大人（大人那边是倒过来的）。</div></div>`;
+}
+function pkStart(){
+ clearTimers();
+ const c = pkConf();
+ const pool = ALL.filter(w=>c.units[w.u]);
+ if(pool.length<4){ sfx.bad(); alert('请至少选一个单元'); return; }
+ const kid = S.set.kidName || '宝贝', adultEm = c.adult==='妈妈'?'👩':'👨';
+ const P = {c, qs:pickWeighted(pool, c.rounds), qi:0, sc:[0,0], kidWrongs:[], busy:true, names:[`${S.pet} ${kid}`, `${adultEm} ${c.adult}`]};
+ const half = (side)=>`<div class="pkhalf ${side?'adult':'kid'}" id="h${side}">
+   <div class="pkhead"><span>${esc(P.names[side])}</span><span class="pkscore" id="s${side}">0</span></div>
+   <div class="pkprompt" id="p${side}"></div><div class="pkopts" id="o${side}"></div>
+   <div class="pklock" id="l${side}"></div></div>`;
+ app.innerHTML = `<div class="pk">${half(0)}<div class="pkmid"><div id="pkq" style="font-size:20px"></div><div class="timer" style="width:90px;margin:0"><i id="tbar"></i></div>
+  <button class="btn gray small" onclick="if(confirm('结束这局 PK？'))pkSetup()">结束</button></div>${half(1)}</div>`;
+ P.timeLeft = 0;
+ later(()=>pkRound(P), 400);
+}
+function pkRound(P){
+ clearTimers();
+ if(P.qi>=P.qs.length) return pkEnd(P);
+ const t = P.qs[P.qi]; P.t = t; P.busy = false; P.locked = [false,false]; P.kidWrong = false;
+ const opts = [t].concat(distractors(t,3));
+ $('#pkq').textContent = `第 ${P.qi+1}/${P.qs.length} 题`;
+ // 两边选项位置打乱且保证不同，防止照着对方点
+ const order0 = shuffle(opts); let order1 = shuffle(opts);
+ while(order1.every((w,i)=>w===order0[i])) order1 = shuffle(opts);
+ const orders = [order0, order1];
+ for(const side of [0,1]){
+  $('#p'+side).innerHTML = P.c.mode===1
+   ? `<button class="speak" onclick="say('${esc(t.en).replace(/&#39;/g,"\\'")}')">🔊</button><b style="font-size:22px">听音抢答</b>`
+   : `<span style="font-size:48px">${t.em}</span><b style="font-size:28px">${t.zh}</b>`;
+  const box = $('#o'+side); box.innerHTML = '';
+  orders[side].forEach(w=>{
+   const b = document.createElement('button'); b.className='pkbtn'; b.innerHTML = `<span class="pksign">${esc(w.en)}</span>`; b.dataset.en = w.en;
+   b.addEventListener('pointerdown', e=>{ e.preventDefault(); pkTap(P, side, w, b); });
+   box.appendChild(b);
+  });
+  $('#l'+side).className = 'pklock';
+ }
+ if(P.c.mode===1) later(()=>say(t.en), 200);
+ // 让分：大人那边晚 N 秒才能点
+ if(P.c.handicap){
+  P.locked[1] = true; const l = $('#l1'); l.className='pklock on wait'; l.textContent = `等 ${P.c.handicap} 秒…`;
+  later(()=>{ if(!P.busy && P.locked[1] && l.classList.contains('wait')){ P.locked[1]=false; l.className='pklock'; } }, P.c.handicap*1000);
+ }
+ const start = Date.now(), bar = $('#tbar');
+ timers.push(setInterval(()=>{ const p = 1-(Date.now()-start)/PK_TIME; bar.style.width = Math.max(0,p*100)+'%'; if(p<=0) pkReveal(P, '时间到'); }, 100));
+}
+function pkTap(P, side, w, b){
+ if(P.busy || P.locked[side]) return;
+ if(w.en===P.t.en){
+  P.busy = true; P.sc[side]++; b.classList.add('ok'); sfx.ok(); say(P.t.en);
+  if(side===0 && !P.kidWrong) record(P.t.id, true);
+  $('#s'+side).textContent = P.sc[side];
+  pkShowAnswer(P, 1-side);
+  const other = $('#l'+(1-side)); other.className='pklock on'; other.textContent = `${P.names[side]} 抢到了！`;
+  cheer(`${side? P.names[1] : P.names[0]} +1`);
+  P.qi++; later(()=>pkRound(P), 1700);
+ } else {
+  b.classList.add('bad'); sfx.bad(); P.locked[side] = true;
+  const l = $('#l'+side); l.className='pklock on'; l.textContent = '答错了，等下一题';
+  if(side===0 && !P.kidWrong){ P.kidWrong = true; record(P.t.id, false); P.kidWrongs.push(P.t); }
+  if(P.locked[0] && P.locked[1] && !(P.c.handicap && side===0 && $('#l1').classList.contains('wait'))) pkReveal(P, '都没答对');
+ }
+}
+function pkShowAnswer(P, side){ document.querySelectorAll(`#o${side} .pkbtn`).forEach(b=>{ if(b.dataset.en===P.t.en) b.classList.add('ans'); }); }
+function pkReveal(P, why){
+ if(P.busy) return; P.busy = true; clearTimers();
+ if(!P.kidWrong){ P.kidWrong = true; record(P.t.id, false); P.kidWrongs.push(P.t); }
+ [0,1].forEach(s=>{ pkShowAnswer(P,s); const l=$('#l'+s); l.className='pklock on'; l.textContent = `${why}：${P.t.en}`; });
+ say(P.t.en);
+ P.qi++; later(()=>pkRound(P), 2200);
+}
+function pkEnd(P){
+ clearTimers();
+ const [k,a] = P.sc, kid = S.set.kidName || '宝贝';
+ const res = k>a ? 'kid' : a>k ? 'adult' : 'draw';
+ S.pk[res]++; save();
+ sfx.win();
+ const uniq = [...new Map(P.kidWrongs.map(w=>[w.id,w])).values()];
+ const title = res==='kid' ? `🏆 ${esc(kid)} 赢了！` : res==='adult' ? `${esc(P.names[1])} 赢了，下次再战！` : '🤝 平局！';
+ app.innerHTML = `<div class="result"><div style="font-size:30px;font-weight:900">${title}</div>
+  <div style="font-size:44px;margin:14px 0">${esc(P.names[0])} <b>${k}</b> : <b>${a}</b> ${esc(P.names[1])}</div>
+  <div style="color:#666">总战绩：${esc(kid)} ${S.pk.kid} 胜 · 大人 ${S.pk.adult} 胜 · 平局 ${S.pk.draw}</div>
+  ${uniq.length?`<div style="margin-top:14px;color:#a0522d">${esc(kid)} 这些词再记一记：</div><div class="wl">${uniq.map(w=>`<span class="chip" onclick="say('${esc(w.en).replace(/&#39;/g,"\\'")}')">${w.em} ${esc(w.en)} ${w.zh}</span>`).join('')}</div>`:''}
+  <div style="margin-top:18px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><button class="btn" onclick="pkStart()">🔁 再来一局</button><button class="btn gray" onclick="pkSetup()">⚙️ 换设置</button><button class="btn gray" onclick="home()">🏠 首页</button></div></div>`;
+ if(res==='kid') later(()=>cheer('🎉🎉🎉'), 300);
+}
+
 // ===== 家长页 =====
 function parent_(){
  clearTimers();
@@ -539,7 +674,7 @@ function parent_(){
    <span style="color:#888;font-size:13px">当前：${voice?esc(voice.name)+(voice.localService?'（离线可用）':'（需联网，断网时自动换离线语音）'):'没有找到英语语音'}</span></p>
   <p><label><input type="checkbox" ${S.set.unlockAll?'checked':''} onchange="S.set.unlockAll=this.checked;save()"> 解锁全部关卡（老师讲到哪就练哪时用）</label></p>
   <p><button class="btn gray small" onclick="if(confirm('清空全部星星和练习记录？此操作不能撤销。')){S=def();save();home();}">清空进度</button></p>
-  <p style="color:#888;font-size:13px">v1.1.1 · 词表：人教 PEP 三年级上册（2024 新版）6 个单元共 108 词。进度只存在这台设备的浏览器里，不联网、不上传。</p></div>`;
+  <p style="color:#888;font-size:13px">v1.2 · 词表：人教 PEP 三年级上册（2024 新版）6 个单元共 108 词。进度只存在这台设备的浏览器里，不联网、不上传。</p></div>`;
 }
 home();
 </script>
