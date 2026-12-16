@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>英语打地鼠 · PEP 三上</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%}
+body{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:linear-gradient(#bfe9ff 0%,#e6f7ff 55%,#9ad66b 55%,#7cc24f 100%);color:#2d3a2e;min-height:100vh}
+#app{max-width:900px;margin:0 auto;padding:14px 14px 40px}
+h1{font-size:28px;margin:6px 0 4px;text-align:center;color:#2b5d1e;text-shadow:0 2px 0 #fff}
+.sub{text-align:center;color:#4b6b3f;margin-bottom:14px}
+.bar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.bar .grow{flex:1;font-weight:700;font-size:18px}
+.btn{border:0;border-radius:14px;padding:12px 18px;font-size:18px;font-weight:700;cursor:pointer;background:#ffcf3f;color:#5a3d00;box-shadow:0 4px 0 #c99a10;font-family:inherit}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #c99a10}
+.btn.gray{background:#fff;color:#555;box-shadow:0 4px 0 #bbb}
+.btn.green{background:#5cc85c;color:#fff;box-shadow:0 4px 0 #3a933a}
+.btn.small{padding:8px 12px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{background:#fff;border-radius:18px;padding:16px;box-shadow:0 5px 0 rgba(0,0,0,.12);cursor:pointer;position:relative}
+.card:active{transform:translateY(2px)}
+.card.locked{opacity:.55;cursor:not-allowed}
+.card .u{font-size:14px;color:#888}
+.card .n{font-size:22px;font-weight:800;margin:2px 0}
+.card .z{color:#666}
+.card .em{position:absolute;right:14px;top:12px;font-size:40px}
+.stars{color:#ffb400;font-size:20px;letter-spacing:2px;margin-top:6px}
+.stars .off{color:#ddd}
+.prog{height:8px;background:#eee;border-radius:5px;margin-top:8px;overflow:hidden}
+.prog i{display:block;height:100%;background:#5cc85c}
+/* learn */
+.learn{background:#fff;border-radius:24px;padding:24px;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.12)}
+.learn .big{font-size:110px;line-height:1.1}
+.learn .w{font-size:56px;font-weight:800;color:#1f5fbf;margin:8px 0;letter-spacing:2px}
+.learn .zh{font-size:26px;color:#555}
+.learn .nav{display:flex;justify-content:center;gap:14px;margin-top:20px}
+/* whack */
+.prompt{background:#fff;border-radius:18px;padding:10px 16px;display:flex;align-items:center;gap:14px;justify-content:center;min-height:86px;box-shadow:0 4px 0 rgba(0,0,0,.1)}
+.prompt .pe{font-size:52px}
+.prompt .pz{font-size:30px;font-weight:800}
+.prompt .tip{color:#888;font-size:15px}
+.speak{font-size:34px;border:0;background:#e8f3ff;border-radius:50%;width:70px;height:70px;cursor:pointer;flex:none}
+.speak:active{transform:scale(.94)}
+.timer{height:10px;background:rgba(255,255,255,.7);border-radius:6px;margin:10px 0;overflow:hidden}
+.timer i{display:block;height:100%;background:#ff8a3d;width:100%}
+.field{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px;margin-top:6px}
+.hole{position:relative;height:150px;overflow:hidden;cursor:pointer}
+.hole .pit{position:absolute;left:8%;right:8%;bottom:6px;height:38px;background:#4a2f17;border-radius:50%}
+.hole .dirt{position:absolute;left:2%;right:2%;bottom:-14px;height:36px;background:#8b5a2b;border-radius:50%;z-index:3;box-shadow:inset 0 6px 0 #a06a35}
+.mole{position:absolute;left:50%;width:92px;margin-left:-46px;bottom:-140px;transition:bottom .22s ease-out;z-index:2;pointer-events:none}
+.hole.up .mole{bottom:12px}
+.mole .sign{background:#fffbe8;border:3px solid #b07a3c;border-radius:10px;font-weight:800;font-size:20px;text-align:center;padding:4px 2px;margin:0 -18px 4px;color:#1f3f8f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mole .body{width:92px;height:78px;background:#9c6b3d;border-radius:46px 46px 18px 18px;position:relative;margin:0 auto}
+.mole .body:before,.mole .body:after{content:"";position:absolute;top:24px;width:12px;height:14px;background:#222;border-radius:50%}
+.mole .body:before{left:24px}.mole .body:after{right:24px}
+.mole .nose{position:absolute;left:50%;top:40px;width:22px;height:15px;margin-left:-11px;background:#ff8fa3;border-radius:50%}
+.mole .teeth{position:absolute;left:50%;top:55px;width:14px;height:9px;margin-left:-7px;background:#fff;border-radius:0 0 3px 3px}
+.hole.hit .mole .body{background:#6fbf5a}
+.hole.hit .mole .body:before,.hole.hit .mole .body:after{height:4px;top:30px}
+.hole.miss .mole{animation:shake .3s}
+.hole.miss .mole .body{background:#d9534f}
+.hole .boom{position:absolute;left:0;right:0;top:4px;text-align:center;font-size:40px;z-index:4;pointer-events:none;animation:pop .7s forwards}
+@keyframes pop{from{transform:scale(.4);opacity:1}to{transform:scale(1.4) translateY(-20px);opacity:0}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+/* spell */
+.slots{display:flex;justify-content:center;gap:8px;margin:22px 0;flex-wrap:wrap}
+.slot{width:54px;height:64px;border-bottom:5px solid #1f5fbf;font-size:42px;font-weight:800;text-align:center;color:#1f5fbf;background:rgba(255,255,255,.6);border-radius:8px 8px 0 0}
+.tiles{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.tile{width:62px;height:62px;border-radius:14px;background:#fff;font-size:36px;font-weight:800;border:0;box-shadow:0 4px 0 #aaa;cursor:pointer;font-family:inherit;color:#333}
+.tile:active{transform:translateY(3px);box-shadow:0 1px 0 #aaa}
+.tile.used{visibility:hidden}
+.tile.bad{animation:shake .3s;background:#ffd6d6}
+/* result */
+.result{background:#fff;border-radius:24px;padding:26px;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.12)}
+.result .bigstars{font-size:60px;color:#ffb400;letter-spacing:6px}
+.result .bigstars .off{color:#ddd}
+.wl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}
+.chip{background:#fff3f0;border:2px solid #ffb4a3;border-radius:20px;padding:6px 12px;font-size:18px;cursor:pointer}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}
+td,th{padding:8px 10px;border-bottom:1px solid #eee;text-align:left;font-size:15px}
+.panel{background:#fff;border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 4px 0 rgba(0,0,0,.1)}
+.panel h3{margin:0 0 10px}
+.cheer{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-size:64px;font-weight:900;color:#ff8a00;text-shadow:0 4px 0 #fff;pointer-events:none;animation:pop 1s forwards;z-index:9}
+@media (max-width:560px){
+ .hole{height:128px}.mole{transform:scale(.85);transform-origin:bottom center}
+ .mole .sign{font-size:17px}
+ .learn .w{font-size:42px}.learn .big{font-size:86px}
+ .slot{width:40px;height:52px;font-size:32px}.tile{width:52px;height:52px;font-size:30px}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ===== 词表：人教 PEP 三年级上册（2024 新版），108 词 =====
+// 来源：flyabc.fun/words/3a，按课本单元整理；可在“家长”页核对
+const UNITS = [
+ {n:'Making friends', zh:'交朋友', em:'🤝', w:[
+  ['name','名字','📛'],['nice','好的；友好的','😀'],['ear','耳朵','👂'],['hand','手','✋'],['eye','眼睛','👁️'],
+  ['mouth','嘴','👄'],['arm','胳膊','💪'],['can','能；会','✅'],['share','分享','🤲'],['smile','微笑','😊'],
+  ['listen','听','🎧'],['help','帮助','🙋'],['say','说','🗣️'],['friend','朋友','🧑‍🤝‍🧑'],['good','好的','👍']]},
+ {n:'Different families', zh:'不同的家庭', em:'👨‍👩‍👧', w:[
+  ['mum','妈妈','👩'],['dad','爸爸','👨'],['grandma','奶奶；外婆','👵'],['grandpa','爷爷；外公','👴'],
+  ['grandfather','祖父；外公','👴'],['grandmother','祖母；外婆','👵'],['mother','母亲','👩'],['father','父亲','👨'],
+  ['me','我','🙋'],['sister','姐姐；妹妹','👧'],['family','家；家庭','👨‍👩‍👧'],['have','有','🫴'],['big','大的','🐘'],
+  ['cousin','堂（表）兄弟姐妹','🧒'],['brother','哥哥；弟弟','👦'],['baby','婴儿','👶'],['uncle','叔叔；舅舅','🧔'],
+  ['aunt','阿姨；姑姑','👩‍🦰'],['small','小的','🐜']]},
+ {n:'Our animal friends', zh:'我们的动物朋友', em:'🐼', w:[
+  ['like','喜欢','❤️'],['dog','狗','🐶'],['pet','宠物','🐾'],['cat','猫','🐱'],['fish','鱼','🐟'],['bird','鸟','🐦'],
+  ['rabbit','兔子','🐰'],['go','去','🚶'],['zoo','动物园','🏞️'],['fox','狐狸','🦊'],['Miss','小姐；老师','👩‍🏫'],
+  ['panda','熊猫','🐼'],['red panda','小熊猫','🦝'],['cute','可爱的','🥰'],['monkey','猴子','🐵'],['tiger','老虎','🐯'],
+  ['elephant','大象','🐘'],['lion','狮子','🦁'],['animal','动物','🦓'],['giraffe','长颈鹿','🦒'],['tall','高的','📏'],['fast','快的','⚡']]},
+ {n:'Plants around us', zh:'我们身边的植物', em:'🌳', w:[
+  ['apple','苹果','🍎'],['banana','香蕉','🍌'],['farm','农场','🚜'],['air','空气','💨'],['orange','橙子','🍊'],
+  ['grape','葡萄','🍇'],['school','学校','🏫'],['garden','花园','🏡'],['need','需要','🙏'],['water','浇水；水','💧'],
+  ['flower','花','🌸'],['grass','草','🌿'],['plant','种植；植物','🌱'],['new','新的','✨'],['tree','树','🌳'],
+  ['sun','太阳','☀️'],['give','给','🎁'],['us','我们','👫'],['them','他们（宾格）','👥']]},
+ {n:'The colourful world', zh:'多彩的世界', em:'🎨', w:[
+  ['colour','颜色','🎨'],['orange','橙色','🟠'],['green','绿色','🟢'],['red','红色','🔴'],['blue','蓝色','🔵'],
+  ['make','做；制作','🛠️'],['purple','紫色','🟣'],['brown','棕色','🟤'],['bear','熊','🐻'],['yellow','黄色','🟡'],
+  ['duck','鸭子','🦆'],['sea','大海','🌊'],['some','一些','🍬'],['pink','粉色','🩷'],['draw','画','🖍️'],
+  ['white','白色','⚪'],['black','黑色','⚫']]},
+ {n:'Useful numbers', zh:'有用的数字', em:'🔢', w:[
+  ['old','年老的；…岁','🧓'],['five','五','5️⃣'],['year','年；岁','📅'],['one','一','1️⃣'],['two','二','2️⃣'],
+  ['three','三','3️⃣'],['four','四','4️⃣'],['ten','十','🔟'],['six','六','6️⃣'],['seven','七','7️⃣'],['eight','八','8️⃣'],
+  ['nine','九','9️⃣'],["o'clock",'…点钟','🕐'],['cut','切','🔪'],['eat','吃','🍽️'],['cake','蛋糕','🍰']]}
+];
+// 意思相同的词，不能互相当干扰项
+const SYN = [['grandma','grandmother'],['grandpa','grandfather'],['mum','mother'],['dad','father'],['nice','good']];
+const ALL = [];
+UNITS.forEach((u,ui)=>u.w.forEach(([en,zh,em])=>ALL.push({u:ui,en,zh,em,id:ui+'|'+en})));
+UNITS.forEach((u,ui)=>u.words = ALL.filter(x=>x.u===ui));
+
+const MODES = [
+ {name:'学一学', icon:'📖', tip:'看图、听音，认识本单元单词'},
+ {name:'听音打地鼠', icon:'🔨', tip:'听到单词，打中写着它的地鼠'},
+ {name:'看图打地鼠', icon:'👀', tip:'看图和中文，打中对应的英文'},
+ {name:'拼一拼', icon:'🔤', tip:'听音看图，把字母拼成单词'}
+];
+const Q_PER_GAME = 10, SPELL_PER_GAME = 8, Q_TIME = 15000;
+
+// ===== 存档 =====
+const KEY = 'pep3a-whack-v1';
+let S = load();
+function load(){ try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.stars) return Object.assign(def(), s);}catch(e){} return def(); }
+function def(){ return {stars:{}, w:{}, set:{rate:0.8, unlockAll:false}, log:[]}; }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function ws(id){ return S.w[id] || (S.w[id] = {r:0,x:0,s:0}); }
+function record(id, ok){ const w = ws(id); if(ok){w.r++; w.s++;} else {w.x++; w.s=0;} save(); }
+function isWeak(id){ const w = S.w[id]; return w && w.x>0 && w.s<2; }
+function star(u,m){ return S.stars['u'+u+'m'+m] || 0; }
+function setStar(u,m,v){ const k='u'+u+'m'+m; if(v>(S.stars[k]||0)) S.stars[k]=v; save(); }
+function unitOpen(u){ return S.set.unlockAll || u===0 || star(u-1,1)>=1; }
+function modeOpen(u,m){ return S.set.unlockAll || m===0 || star(u,m-1)>=1; }
+function starsFor(acc){ return acc>=1?3: acc>=0.8?2: acc>=0.6?1:0; }
+
+// ===== 声音 =====
+let voice = null;
+function pickVoice(){ const vs = speechSynthesis.getVoices(); voice = vs.find(v=>/en-US/i.test(v.lang)&&/female|samantha|zira|aria|jenny|google us/i.test(v.name)) || vs.find(v=>/en-US/i.test(v.lang)) || vs.find(v=>/^en/i.test(v.lang)) || null; }
+if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function say(t, rate){ if(!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang='en-US'; if(voice) u.voice=voice; u.rate = rate || S.set.rate; speechSynthesis.speak(u); }
+let AC = null;
+function tone(f, d, type, delay){ try{ AC = AC || new (window.AudioContext||window.webkitAudioContext)(); const t = AC.currentTime + (delay||0); const o = AC.createOscillator(), g = AC.createGain(); o.type = type||'sine'; o.frequency.value = f; g.gain.setValueAtTime(.18,t); g.gain.exponentialRampToValueAtTime(.001,t+d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+d);}catch(e){} }
+const sfx = { ok(){tone(660,.12,'triangle');tone(880,.12,'triangle',.1);tone(1175,.2,'triangle',.2);}, bad(){tone(200,.25,'sawtooth');}, bonk(){tone(140,.08,'square');}, win(){[523,659,784,1047].forEach((f,i)=>tone(f,.2,'triangle',i*.13));} };
+function cheer(txt){ const d = document.createElement('div'); d.className='cheer'; d.textContent=txt; document.body.appendChild(d); setTimeout(()=>d.remove(),1000); }
+
+// ===== 工具 =====
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];} return a; };
+const esc = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function starHTML(n){ let h=''; for(let i=0;i<3;i++) h += i<n ? '★' : '<span class="off">★</span>'; return h; }
+function synOf(a,b){ return a===b || SYN.some(g=>g.includes(a)&&g.includes(b)); }
+// 错得多、刚错过的词更容易被抽到
+function weight(w){ const s = S.w[w.id]; if(!s) return 1.2; return Math.max(.4, 1 + 2*Math.min(s.x,3) - .4*Math.min(s.s,4)); }
+function pickWeighted(pool, n){
+ const out = []; let rest = pool.slice();
+ while(out.length<n){
+  if(!rest.length) rest = pool.slice();
+  const tot = rest.reduce((a,w)=>a+weight(w),0); let r = Math.random()*tot, i=0;
+  for(;i<rest.length-1;i++){ r -= weight(rest[i]); if(r<=0) break; }
+  if(out.length && out[out.length-1].id===rest[i].id && rest.length>1) continue;
+  out.push(rest[i]); rest.splice(i,1);
+ }
+ return out;
+}
+function distractors(t, n){
+ const ok = w => !synOf(w.en, t.en) && w.en!==t.en;
+ let c = shuffle(ALL.filter(w=>w.u===t.u && ok(w)));
+ if(c.length<n) c = c.concat(shuffle(ALL.filter(w=>w.u!==t.u && ok(w))));
+ const out=[], seen=new Set([t.en]);
+ for(const w of c){ if(!seen.has(w.en)){ seen.add(w.en); out.push(w);} if(out.length>=n) break; }
+ return out;
+}
+let timers = [];
+function clearTimers(){ timers.forEach(t=>{clearTimeout(t);clearInterval(t);}); timers=[]; if('speechSynthesis' in window) speechSynthesis.cancel(); }
+const later = (f,ms)=>{ const t=setTimeout(f,ms); timers.push(t); return t; };
+
+// ===== 首页 =====
+function home(){
+ clearTimers();
+ const total = Object.values(S.stars).reduce((a,b)=>a+b,0);
+ const weak = ALL.filter(w=>isWeak(w.id));
+ let h = `<h1>🔨 英语打地鼠</h1><div class="sub">人教 PEP 三年级上册 · 已获得 <b>${total}</b> / ${UNITS.length*12} ⭐</div>
+ <div class="grid">`;
+ UNITS.forEach((u,i)=>{
+  const open = unitOpen(i); const got = [0,1,2,3].reduce((a,m)=>a+star(i,m),0);
+  h += `<div class="card ${open?'':'locked'}" onclick="${open?`unit(${i})`:`lockedTip()`}">
+   <div class="em">${open?u.em:'🔒'}</div><div class="u">第 ${i+1} 关 · Unit ${i+1}</div>
+   <div class="n">${esc(u.n)}</div><div class="z">${u.zh} · ${u.words.length} 个词</div>
+   <div class="prog"><i style="width:${got/12*100}%"></i></div><div class="stars" style="font-size:15px">${got} / 12 ⭐</div></div>`;
+ });
+ h += `<div class="card" onclick="review()" style="background:#fff7e6"><div class="em">📕</div><div class="u">复习</div>
+  <div class="n">错词本</div><div class="z">${weak.length ? `有 <b>${weak.length}</b> 个词要再练练` : '暂时没有错词，真棒！'}</div></div>
+ </div><div style="text-align:center;margin-top:20px"><button class="btn gray small" onclick="parent_()">👨‍👩‍👦 家长</button></div>`;
+ app.innerHTML = h;
+}
+function lockedTip(){ sfx.bad(); alert('先把上一关的「听音打地鼠」过关（至少 1 颗星），就能解锁啦！'); }
+
+function unit(u){
+ clearTimers();
+ const U = UNITS[u];
+ let h = `<div class="bar"><button class="btn gray small" onclick="home()">◀ 返回</button><div class="grow">Unit ${u+1} ${esc(U.n)} · ${U.zh}</div></div><div class="grid">`;
+ MODES.forEach((m,i)=>{
+  const open = modeOpen(u,i);
+  h += `<div class="card ${open?'':'locked'}" onclick="${open?`play(${u},${i})`:`sfx.bad();alert('先完成前一项（至少 1 颗星）')`}">
+   <div class="em">${open?m.icon:'🔒'}</div><div class="u">第 ${i+1} 步</div><div class="n">${m.name}</div><div class="z">${m.tip}</div>
+   <div class="stars">${starHTML(star(u,i))}</div></div>`;
+ });
+ app.innerHTML = h + '</div>';
+}
+function play(u,m){ if(m===0) learn(u,0); else if(m===3) spell(u); else whack(u,m,UNITS[u].words); }
+
+// ===== 学一学 =====
+function learn(u,i){
+ clearTimers();
+ const ws_ = UNITS[u].words, w = ws_[i], last = i===ws_.length-1;
+ app.innerHTML = `<div class="bar"><button class="btn gray small" onclick="unit(${u})">◀ 返回</button><div class="grow">📖 学一学 · ${i+1} / ${ws_.length}</div></div>
+ <div class="learn"><div class="big" onclick="say('${esc(w.en).replace(/&#39;/g,"\\'")}')">${w.em}</div>
+  <div class="w">${esc(w.en)}</div><div class="zh">${w.zh}</div>
+  <div class="nav"><button class="btn gray" ${i?'':'disabled style="opacity:.4"'} onclick="learn(${u},${i-1})">◀</button>
+  <button class="btn" id="sp">🔊 读一读</button><button class="btn gray" id="slow">🐢 慢速</button>
+  ${last?`<button class="btn green" onclick="learnDone(${u})">完成 ✔</button>`:`<button class="btn green" onclick="learn(${u},${i+1})">▶</button>`}</div></div>`;
+ $('#sp').onclick = ()=>say(w.en); $('#slow').onclick = ()=>say(w.en, .5);
+ later(()=>say(w.en), 250);
+}
+function learnDone(u){ setStar(u,0,3); sfx.win(); cheer('Great! ⭐⭐⭐'); later(()=>unit(u), 900); }
+
+// ===== 打地鼠 =====
+// mode 1 = 听音（地鼠举英文），2 = 看图+中文（地鼠举英文），u = -1 表示错词本
+function whack(u, mode, pool){
+ clearTimers();
+ const qs = pickWeighted(pool, Math.min(Q_PER_GAME, Math.max(pool.length, 5)));
+ const G = {u, mode, pool, qs, qi:0, right:0, wrongs:[], busy:false};
+ const back = u<0 ? 'home()' : `unit(${u})`;
+ const title = u<0 ? '📕 错词本复习' : (mode===1?'🔨 听音打地鼠':'👀 看图打地鼠');
+ app.innerHTML = `<div class="bar"><button class="btn gray small" id="back">◀ 返回</button><div class="grow">${title}</div><div id="score" style="font-weight:800"></div></div>
+  <div class="prompt" id="prompt"></div><div class="timer"><i id="tbar"></i></div><div class="field" id="field"></div>`;
+ $('#back').onclick = ()=>{ clearTimers(); eval(back); };
+ const field = $('#field');
+ for(let i=0;i<9;i++){ const d = document.createElement('div'); d.className='hole'; d.innerHTML='<div class="pit"></div><div class="mole"><div class="sign"></div><div class="body"><div class="nose"></div><div class="teeth"></div></div></div><div class="dirt"></div>'; d.onclick = ()=>hit(G,i); field.appendChild(d); }
+ G.holes = [...field.children];
+ nextQ(G);
+}
+function nextQ(G){
+ clearTimers();
+ if(G.qi>=G.qs.length) return finish(G);
+ const t = G.qs[G.qi]; G.t = t; G.opts = [t].concat(distractors(t,3)); G.wrongThis = false; G.busy=false; G.sinceTarget = 0;
+ G.slots = Array(9).fill(null);
+ G.holes.forEach(h=>h.className='hole');
+ $('#score').textContent = `第 ${G.qi+1}/${G.qs.length} 题 · ✔ ${G.right}`;
+ const listenOnly = G.mode===1;
+ $('#prompt').innerHTML = listenOnly
+  ? `<button class="speak" id="again">🔊</button><div><div class="pz">听一听，打中它！</div><div class="tip">听不清就点喇叭再听一遍</div></div>`
+  : `<div class="pe">${t.em}</div><div><div class="pz">${t.zh}</div><div class="tip">打中对应的英文单词</div></div>`;
+ if(listenOnly){ $('#again').onclick = ()=>say(t.en); later(()=>say(t.en), 300); }
+ // 计时条
+ const start = Date.now(); const bar = $('#tbar');
+ timers.push(setInterval(()=>{ const p = 1-(Date.now()-start)/Q_TIME; bar.style.width = Math.max(0,p*100)+'%'; if(p<=0) timeout(G); }, 100));
+ // 地鼠出洞节奏
+ const pop = (forceT)=>{
+  if(G.busy) return;
+  const up = G.slots.filter(Boolean).length;
+  if(up < 3){
+   const empty = G.slots.map((s,i)=>s?null:i).filter(i=>i!==null);
+   const hi = empty[Math.random()*empty.length|0];
+   const onField = G.slots.filter(Boolean).map(w=>w.en);
+   let w;
+   if(!onField.includes(t.en) && (forceT===true || G.sinceTarget>=2 || (forceT!==false && Math.random()<.3))){ w = t; G.sinceTarget = 0; }
+   else { const c = G.opts.filter(o=>o.en!==t.en && !onField.includes(o.en)); w = c[Math.random()*c.length|0] || t; if(w!==t) G.sinceTarget++; }
+   G.slots[hi] = w; const h = G.holes[hi]; h.querySelector('.sign').textContent = w.en; h.className='hole up';
+   later(()=>{ if(G.slots[hi]===w && !G.busy){ G.slots[hi]=null; h.className='hole'; } }, 2900);
+  }
+ };
+ // 开场同时冒 3 只（目标在随机位置），避免“打第一只就对”
+ later(()=>{ const k = Math.random()*3|0; for(let j=0;j<3;j++) pop(j===k); }, 600);
+ later(()=>timers.push(setInterval(pop, 900)), 1500);
+}
+function hit(G,i){
+ if(G.busy) return; const w = G.slots[i]; const h = G.holes[i];
+ if(!w) return;
+ sfx.bonk();
+ const boom = document.createElement('div'); boom.className='boom';
+ if(w.en===G.t.en){
+  G.busy = true; h.className='hole up hit'; boom.textContent='⭐'; sfx.ok();
+  if(!G.wrongThis) G.right++;
+  record(G.t.id, !G.wrongThis);
+  say(G.t.en);
+  cheer(G.wrongThis ? 'OK!' : ['Great!','Good job!','Super!','Yes!'][Math.random()*4|0]);
+  G.qi++; later(()=>nextQ(G), 1300);
+ } else {
+  h.className='hole up miss'; boom.textContent='❌'; sfx.bad();
+  if(!G.wrongThis){ G.wrongThis = true; G.wrongs.push(G.t); }
+  later(()=>{ if(G.slots[i]===w){ G.slots[i]=null; h.className='hole'; } }, 400);
+  if(G.mode===1) later(()=>say(G.t.en), 450);
+ }
+ h.appendChild(boom); setTimeout(()=>boom.remove(), 700);
+}
+function timeout(G){
+ if(G.busy) return; G.busy = true; clearTimers();
+ if(!G.wrongThis){ G.wrongThis = true; G.wrongs.push(G.t); }
+ record(G.t.id, false);
+ G.holes.forEach(h=>h.className='hole');
+ const h = G.holes[4]; h.querySelector('.sign').textContent = G.t.en; h.className='hole up hit';
+ $('#prompt').innerHTML = `<div class="pe">${G.t.em}</div><div><div class="pz">${esc(G.t.en)} = ${G.t.zh}</div><div class="tip">时间到，记住它哦</div></div>`;
+ say(G.t.en);
+ G.qi++; later(()=>nextQ(G), 2600);
+}
+function finish(G){
+ clearTimers();
+ const acc = G.right/G.qs.length, st = starsFor(acc);
+ if(G.u>=0) setStar(G.u, G.mode, st);
+ S.log.push({d:new Date().toISOString().slice(0,16), u:G.u, m:G.mode, acc:Math.round(acc*100)}); if(S.log.length>200) S.log.shift(); save();
+ result(G.right, G.qs.length, st, G.wrongs, ()=>whack(G.u,G.mode,G.u<0?ALL.filter(w=>isWeak(w.id)).concat([]):G.pool), G.u<0?'home()':`unit(${G.u})`);
+}
+
+// ===== 拼一拼 =====
+function spell(u){
+ clearTimers();
+ const pool = UNITS[u].words.filter(w=>/^[a-z]+$/i.test(w.en) && w.en.length<=8);
+ const G = {u, qs: pickWeighted(pool, Math.min(SPELL_PER_GAME, pool.length)), qi:0, right:0, wrongs:[]};
+ spellQ(G);
+}
+function spellQ(G){
+ clearTimers();
+ if(G.qi>=G.qs.length){
+  const acc = G.right/G.qs.length, st = starsFor(acc); setStar(G.u,3,st);
+  S.log.push({d:new Date().toISOString().slice(0,16), u:G.u, m:3, acc:Math.round(acc*100)}); save();
+  return result(G.right, G.qs.length, st, G.wrongs, ()=>spell(G.u), `unit(${G.u})`);
+ }
+ const t = G.qs[G.qi], letters = t.en.split('');
+ const extra = shuffle('abcdefghijklmnopqrstuvwxyz'.split('').filter(c=>!t.en.toLowerCase().includes(c))).slice(0, letters.length<=3?2:3);
+ const tiles = shuffle(letters.concat(extra));
+ let pos = 0, wrong = false;
+ app.innerHTML = `<div class="bar"><button class="btn gray small" onclick="unit(${G.u})">◀ 返回</button><div class="grow">🔤 拼一拼 · ${G.qi+1}/${G.qs.length}</div><div style="font-weight:800">✔ ${G.right}</div></div>
+  <div class="prompt"><div class="pe">${t.em}</div><div class="pz">${t.zh}</div><button class="speak" id="again">🔊</button></div>
+  <div class="slots">${letters.map(()=>'<div class="slot"></div>').join('')}</div>
+  <div class="tiles">${tiles.map((c,i)=>`<button class="tile" data-i="${i}">${c}</button>`).join('')}</div>
+  <div style="text-align:center;margin-top:18px"><button class="btn gray small" id="hint">💡 提示一个字母</button></div>`;
+ $('#again').onclick = ()=>say(t.en);
+ later(()=>say(t.en), 300);
+ const slots = [...document.querySelectorAll('.slot')];
+ const put = (btn)=>{ slots[pos].textContent = letters[pos]; btn.classList.add('used'); pos++; tone(500+pos*60,.08,'triangle');
+  if(pos===letters.length){ if(!wrong) G.right++; else G.wrongs.push(t); record(t.id,!wrong); sfx.ok(); say(t.en); cheer(wrong?'OK!':'Great!'); G.qi++; later(()=>spellQ(G),1300); } };
+ document.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{
+  if(pos>=letters.length || b.classList.contains('used')) return;
+  if(b.textContent===letters[pos]) put(b);
+  else { wrong = true; sfx.bad(); b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad'); }
+ });
+ $('#hint').onclick = ()=>{ if(pos>=letters.length) return; wrong = true; const b=[...document.querySelectorAll('.tile:not(.used)')].find(x=>x.textContent===letters[pos]); if(b) put(b); };
+}
+
+// ===== 结果 / 错词本 =====
+let replayFn = null;
+function result(right, total, st, wrongs, replay, back){
+ replayFn = replay;
+ if(st>=1) sfx.win(); else sfx.bad();
+ const uniq = [...new Map(wrongs.map(w=>[w.id,w])).values()];
+ app.innerHTML = `<div class="result"><div style="font-size:26px;font-weight:800">${st>=3?'太棒了！全对！':st>=2?'很棒！':st>=1?'过关啦！':'差一点点，再来一次！'}</div>
+  <div class="bigstars">${starHTML(st)}</div><div style="font-size:20px">答对 <b>${right}</b> / ${total}（${Math.round(right/total*100)}%）</div>
+  ${uniq.length?`<div style="margin-top:14px;color:#a0522d">这些词再记一记（点一下听发音）：</div><div class="wl">${uniq.map(w=>`<span class="chip" onclick="say('${esc(w.en).replace(/&#39;/g,"\\'")}')">${w.em} ${esc(w.en)} ${w.zh}</span>`).join('')}</div>`:''}
+  <div style="margin-top:18px;display:flex;gap:12px;justify-content:center"><button class="btn" onclick="replayFn()">🔁 再玩一次</button><button class="btn gray" onclick="${back}">◀ 返回</button></div>
+  <div style="margin-top:10px;color:#888;font-size:14px">60% 得 1 星过关，80% 得 2 星，全对 3 星</div></div>`;
+}
+function review(){
+ const weak = ALL.filter(w=>isWeak(w.id));
+ if(!weak.length){ sfx.ok(); alert('错词本是空的，继续闯关吧！'); return; }
+ whack(-1, 1, weak);
+}
+
+// ===== 家长页 =====
+function parent_(){
+ clearTimers();
+ const rows = UNITS.map((U,i)=>{ const seen = U.words.filter(w=>S.w[w.id]); const weak = U.words.filter(w=>isWeak(w.id));
+  return `<tr><td>U${i+1} ${esc(U.n)}</td><td>${MODES.map((m,j)=>m.icon+star(i,j)).join(' ')}</td><td>${seen.length}/${U.words.length}</td><td>${weak.map(w=>esc(w.en)).join(', ')||'-'}</td></tr>`; }).join('');
+ const top = ALL.filter(w=>S.w[w.id]&&S.w[w.id].x).sort((a,b)=>S.w[b.id].x-S.w[a.id].x).slice(0,15);
+ const log = S.log.slice(-10).reverse();
+ app.innerHTML = `<div class="bar"><button class="btn gray small" onclick="home()">◀ 返回</button><div class="grow">👨‍👩‍👦 家长页</div></div>
+ <div class="panel"><h3>各单元进度</h3><table><tr><th>单元</th><th>星星（学/听/看/拼）</th><th>练过</th><th>待巩固</th></tr>${rows}</table></div>
+ <div class="panel"><h3>最常错的词</h3>${top.length?top.map(w=>`<span class="chip" onclick="say('${esc(w.en).replace(/&#39;/g,"\\'")}')">${esc(w.en)} ${w.zh} ✗${S.w[w.id].x} ✔${S.w[w.id].r}</span>`).join(' '):'还没有数据'}</div>
+ <div class="panel"><h3>最近 10 次练习</h3>${log.length?`<table>${log.map(l=>`<tr><td>${l.d.replace('T',' ')}</td><td>${l.u<0?'错词本':'U'+(l.u+1)+' '+MODES[l.m].name}</td><td>${l.acc}%</td></tr>`).join('')}</table>`:'还没有记录'}</div>
+ <div class="panel"><h3>设置</h3>
+  <p>朗读语速：<input type="range" min="0.5" max="1.1" step="0.1" value="${S.set.rate}" oninput="S.set.rate=+this.value;save();this.nextElementSibling.textContent=this.value"> <span>${S.set.rate}</span> <button class="btn gray small" onclick="say('elephant')">试听</button></p>
+  <p><label><input type="checkbox" ${S.set.unlockAll?'checked':''} onchange="S.set.unlockAll=this.checked;save()"> 解锁全部关卡（老师讲到哪就练哪时用）</label></p>
+  <p><button class="btn gray small" onclick="if(confirm('清空全部星星和练习记录？此操作不能撤销。')){S=def();save();home();}">清空进度</button></p>
+  <p style="color:#888;font-size:13px">词表：人教 PEP 三年级上册（2024 新版）6 个单元共 108 词。进度只存在这台设备的浏览器里，不联网、不上传。</p></div>`;
+}
+home();
+</script>
+</body>
+</html>
