@@ -72,6 +72,32 @@ h1{font-size:28px;margin:6px 0 4px;text-align:center;color:#2b5d1e;text-shadow:0
 .tile:active{transform:translateY(3px);box-shadow:0 1px 0 #aaa}
 .tile.used{visibility:hidden}
 .tile.bad{animation:shake .3s;background:#ffd6d6}
+.petbar{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:10px 14px;margin-bottom:14px;box-shadow:0 4px 0 rgba(0,0,0,.1);cursor:pointer}
+.petbar .petem{font-size:46px}.petbar span{color:#666;font-size:14px}
+.bosscard{background:linear-gradient(135deg,#fff5cc,#ffe08a)}
+.score{font-weight:800;white-space:nowrap}
+.combo{color:#ff5a1f;animation:pulse .6s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.12)}}
+.hole.gold .mole .body{background:radial-gradient(circle at 35% 30%,#fff3a0,#f5c518 55%,#c99a10);box-shadow:0 0 18px #ffd84a}
+.hole.gold .mole .sign{border-color:#e0a800;background:#fff6c2}
+.kingbar{display:flex;align-items:center;justify-content:center;gap:22px;background:rgba(255,255,255,.85);border-radius:18px;padding:8px 14px;margin-bottom:10px}
+.kmole.mole{position:relative;left:auto;bottom:auto;margin:0;transition:none}
+.kmole .crown{text-align:center;font-size:34px;line-height:1;margin-bottom:-6px}
+.kmole .body{background:#7a4a24}
+.kmole.ouch{animation:shake .35s}.kmole.ouch .body{background:#d9534f}
+.hplabel{font-size:13px;color:#666}
+.hpbar{display:flex;gap:4px;margin-top:3px}.hpbar i{width:30px;height:14px;border-radius:4px;background:#ddd}.hpbar i.on{background:#e8483b}
+.scoreline{font-size:16px;color:#666;margin-top:6px}
+.newbadge{margin-top:10px;font-size:22px;font-weight:800;color:#c27c00}
+.newfriend{display:inline-flex;align-items:center;gap:12px;margin:12px auto 0;background:#eaffea;border:3px solid #5cc85c;border-radius:18px;padding:8px 18px;font-size:18px;cursor:pointer;animation:pop2 .6s}
+.newfriend span{font-size:52px}
+@keyframes pop2{from{transform:scale(.3)}70%{transform:scale(1.15)}to{transform:scale(1)}}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.fcard,.badge{background:#fff;border-radius:16px;padding:10px;text-align:center;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.1);font-size:14px}
+.fcard .fe,.badge .fe{font-size:46px}
+.fcard.cur{outline:4px solid #ffcf3f}
+.fcard.off,.badge.off{opacity:.45;cursor:default}
+.badge.off .fe{filter:grayscale(1)}
 /* result */
 .result{background:#fff;border-radius:24px;padding:26px;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.12)}
 .result .bigstars{font-size:60px;color:#ffb400;letter-spacing:6px}
@@ -137,15 +163,23 @@ const MODES = [
  {name:'学一学', icon:'📖', tip:'看图、听音，认识本单元单词'},
  {name:'听音打地鼠', icon:'🔨', tip:'听到单词，打中写着它的地鼠'},
  {name:'看图打地鼠', icon:'👀', tip:'看图和中文，打中对应的英文'},
- {name:'拼一拼', icon:'🔤', tip:'听音看图，把字母拼成单词'}
+ {name:'拼一拼', icon:'🔤', tip:'听音看图，把字母拼成单词'},
+ {name:'地鼠大王', icon:'👑', tip:'听音+看图混合，打 5 下打败大王，拿单元徽章'}
 ];
+// 伙伴图鉴：每攒 3 颗星解锁一个（第一个免费），名字也是英语小课外词
+const FRIENDS = [['🐹','hamster','仓鼠'],['🐥','chick','小鸡'],['🐸','frog','青蛙'],['🐨','koala','考拉'],['🐷','pig','小猪'],
+ ['🐮','cow','奶牛'],['🐧','penguin','企鹅'],['🦉','owl','猫头鹰'],['🐢','turtle','乌龟'],['🦋','butterfly','蝴蝶'],
+ ['🐬','dolphin','海豚'],['🦜','parrot','鹦鹉'],['🐙','octopus','章鱼'],['🦔','hedgehog','刺猬'],['🦩','flamingo','火烈鸟'],
+ ['🐳','whale','鲸鱼'],['🦘','kangaroo','袋鼠'],['🦓','zebra','斑马'],['🐊','crocodile','鳄鱼'],['🦈','shark','鲨鱼'],
+ ['🦕','dinosaur','恐龙'],['🐉','dragon','龙'],['🦄','unicorn','独角兽'],['🦚','peacock','孔雀'],['🦖','T-rex','霸王龙']]
+ .map(([em,en,zh],i)=>({em,en,zh,need:i*3}));
 const Q_PER_GAME = 10, SPELL_PER_GAME = 8, Q_TIME = 15000;
 
 // ===== 存档 =====
 const KEY = 'pep3a-whack-v1';
 let S = load();
 function load(){ try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.stars) return Object.assign(def(), s);}catch(e){} return def(); }
-function def(){ return {stars:{}, w:{}, set:{rate:0.8, unlockAll:false}, log:[]}; }
+function def(){ return {stars:{}, w:{}, set:{rate:0.8, unlockAll:false}, log:[], best:{}, badges:{}, pet:'🐹'}; }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 function ws(id){ return S.w[id] || (S.w[id] = {r:0,x:0,s:0}); }
 function record(id, ok){ const w = ws(id); if(ok){w.r++; w.s++;} else {w.x++; w.s=0;} save(); }
@@ -199,18 +233,22 @@ function clearTimers(){ timers.forEach(t=>{clearTimeout(t);clearInterval(t);}); 
 const later = (f,ms)=>{ const t=setTimeout(f,ms); timers.push(t); return t; };
 
 // ===== 首页 =====
+function totalStars(){ return Object.values(S.stars).reduce((a,b)=>a+b,0); }
+function badgeCount(){ return Object.values(S.badges).filter(Boolean).length; }
 function home(){
  clearTimers();
- const total = Object.values(S.stars).reduce((a,b)=>a+b,0);
+ const total = totalStars(), maxStars = UNITS.length*MODES.length*3;
  const weak = ALL.filter(w=>isWeak(w.id));
- let h = `<h1>🔨 英语打地鼠</h1><div class="sub">人教 PEP 三年级上册 · 已获得 <b>${total}</b> / ${UNITS.length*12} ⭐</div>
+ const got = FRIENDS.filter(f=>total>=f.need).length;
+ let h = `<h1>🔨 英语打地鼠</h1><div class="sub">人教 PEP 三年级上册 · 已获得 <b>${total}</b> / ${maxStars} ⭐</div>
+ <div class="petbar" onclick="album()"><span class="petem">${S.pet}</span><div class="grow"><b>我的伙伴</b><br><span>图鉴 ${got}/${FRIENDS.length} · 🏅 徽章 ${badgeCount()}/${UNITS.length}</span></div><span class="btn small">🎒 打开图鉴</span></div>
  <div class="grid">`;
  UNITS.forEach((u,i)=>{
-  const open = unitOpen(i); const got = [0,1,2,3].reduce((a,m)=>a+star(i,m),0);
+  const open = unitOpen(i); const g = MODES.reduce((a,_,m)=>a+star(i,m),0), mx = MODES.length*3;
   h += `<div class="card ${open?'':'locked'}" onclick="${open?`unit(${i})`:`lockedTip()`}">
-   <div class="em">${open?u.em:'🔒'}</div><div class="u">第 ${i+1} 关 · Unit ${i+1}</div>
+   <div class="em">${open?u.em:'🔒'}</div><div class="u">第 ${i+1} 关 · Unit ${i+1} ${S.badges[i]?'🏅':''}</div>
    <div class="n">${esc(u.n)}</div><div class="z">${u.zh} · ${u.words.length} 个词</div>
-   <div class="prog"><i style="width:${got/12*100}%"></i></div><div class="stars" style="font-size:15px">${got} / 12 ⭐</div></div>`;
+   <div class="prog"><i style="width:${g/mx*100}%"></i></div><div class="stars" style="font-size:15px">${g} / ${mx} ⭐</div></div>`;
  });
  h += `<div class="card" onclick="review()" style="background:#fff7e6"><div class="em">📕</div><div class="u">复习</div>
   <div class="n">错词本</div><div class="z">${weak.length ? `有 <b>${weak.length}</b> 个词要再练练` : '暂时没有错词，真棒！'}</div></div>
@@ -222,12 +260,12 @@ function lockedTip(){ sfx.bad(); alert('先把上一关的「听音打地鼠」�
 function unit(u){
  clearTimers();
  const U = UNITS[u];
- let h = `<div class="bar"><button class="btn gray small" onclick="home()">◀ 返回</button><div class="grow">Unit ${u+1} ${esc(U.n)} · ${U.zh}</div></div><div class="grid">`;
+ let h = `<div class="bar"><button class="btn gray small" onclick="home()">◀ 返回</button><div class="grow">Unit ${u+1} ${esc(U.n)} · ${U.zh} ${S.badges[u]?'🏅':''}</div></div><div class="grid">`;
  MODES.forEach((m,i)=>{
-  const open = modeOpen(u,i);
-  h += `<div class="card ${open?'':'locked'}" onclick="${open?`play(${u},${i})`:`sfx.bad();alert('先完成前一项（至少 1 颗星）')`}">
+  const open = modeOpen(u,i); const best = S.best['u'+u+'m'+i];
+  h += `<div class="card ${open?'':'locked'} ${i===4?'bosscard':''}" onclick="${open?`play(${u},${i})`:`sfx.bad();alert('先完成前一项（至少 1 颗星）')`}">
    <div class="em">${open?m.icon:'🔒'}</div><div class="u">第 ${i+1} 步</div><div class="n">${m.name}</div><div class="z">${m.tip}</div>
-   <div class="stars">${starHTML(star(u,i))}</div></div>`;
+   <div class="stars">${starHTML(star(u,i))}${best?` <span style="font-size:14px;color:#888;letter-spacing:0">最高 ${best} 分</span>`:''}</div></div>`;
  });
  app.innerHTML = h + '</div>';
 }
@@ -246,82 +284,114 @@ function learn(u,i){
  $('#sp').onclick = ()=>say(w.en); $('#slow').onclick = ()=>say(w.en, .5);
  later(()=>say(w.en), 250);
 }
-function learnDone(u){ setStar(u,0,3); sfx.win(); cheer('Great! ⭐⭐⭐'); later(()=>unit(u), 900); }
+function learnDone(u){ const nf = award(u,0,3); sfx.win(); cheer(nf.length ? '新伙伴 '+nf.map(f=>f.em).join('') : 'Great! ⭐⭐⭐'); if(nf.length) later(()=>say(nf.map(f=>f.en).join(', ')),300); later(()=>unit(u), nf.length?1600:900); }
 
-// ===== 打地鼠 =====
-// mode 1 = 听音（地鼠举英文），2 = 看图+中文（地鼠举英文），u = -1 表示错词本
+// ===== 打地鼠（连击加速、金色地鼠、地鼠大王）=====
+// mode 1 = 听音，2 = 看图+中文，4 = 地鼠大王（两种混合）；u = -1 表示错词本
+const BOSS_HP = 5, BOSS_HEARTS = 3, GOLD_RATE = 0.18;
 function whack(u, mode, pool){
  clearTimers();
- const qs = pickWeighted(pool, Math.min(Q_PER_GAME, Math.max(pool.length, 5)));
- const G = {u, mode, pool, qs, qi:0, right:0, wrongs:[], busy:false};
- const back = u<0 ? 'home()' : `unit(${u})`;
- const title = u<0 ? '📕 错词本复习' : (mode===1?'🔨 听音打地鼠':'👀 看图打地鼠');
- app.innerHTML = `<div class="bar"><button class="btn gray small" id="back">◀ 返回</button><div class="grow">${title}</div><div id="score" style="font-weight:800"></div></div>
+ const boss = mode===4;
+ const n = boss ? 30 : Math.min(Q_PER_GAME, Math.max(pool.length, 5));
+ const G = {u, mode, pool, boss, qs:pickWeighted(pool, n), qi:0, right:0, wrongs:[], busy:false,
+  combo:0, maxCombo:0, score:0, hp:BOSS_HP, hearts:BOSS_HEARTS, golds:0};
+ const title = u<0 ? '📕 错词本复习' : boss ? '👑 地鼠大王' : (mode===1?'🔨 听音打地鼠':'👀 看图打地鼠');
+ app.innerHTML = `<div class="bar"><button class="btn gray small" id="back">◀ 返回</button><div class="grow">${title}</div><div id="score" class="score"></div></div>
+  ${boss?`<div class="kingbar"><div class="kmole mole" id="king"><div class="crown">👑</div><div class="body"><div class="nose"></div><div class="teeth"></div></div></div>
+   <div><div class="hplabel">大王血量</div><div class="hpbar" id="hp"></div><div class="hplabel" style="margin-top:6px">我的生命 <span id="hearts"></span></div></div></div>`:''}
   <div class="prompt" id="prompt"></div><div class="timer"><i id="tbar"></i></div><div class="field" id="field"></div>`;
- $('#back').onclick = ()=>{ clearTimers(); eval(back); };
+ $('#back').onclick = ()=>{ clearTimers(); u<0 ? home() : unit(u); };
  const field = $('#field');
  for(let i=0;i<9;i++){ const d = document.createElement('div'); d.className='hole'; d.innerHTML='<div class="pit"></div><div class="mole"><div class="sign"></div><div class="body"><div class="nose"></div><div class="teeth"></div></div></div><div class="dirt"></div>'; d.onclick = ()=>hit(G,i); field.appendChild(d); }
  G.holes = [...field.children];
  nextQ(G);
 }
+function hud(G){
+ const c = G.combo>=2 ? ` <span class="combo">🔥${G.combo}连击</span>` : '';
+ $('#score').innerHTML = `${S.pet} ` + (G.boss ? '' : `${Math.min(G.qi+1,G.qs.length)}/${G.qs.length} · `) + `<b>${G.score}</b> 分` + c;
+ if(G.boss){
+  $('#hp').innerHTML = Array.from({length:BOSS_HP},(_,i)=>`<i class="${i<G.hp?'on':''}"></i>`).join('');
+  $('#hearts').textContent = '❤️'.repeat(Math.max(0,G.hearts)) + '🤍'.repeat(BOSS_HEARTS-Math.max(0,G.hearts));
+ }
+}
+function floatTxt(h, txt){ const b = document.createElement('div'); b.className='boom'; b.textContent=txt; h.appendChild(b); setTimeout(()=>b.remove(), 700); }
 function nextQ(G){
  clearTimers();
- if(G.qi>=G.qs.length) return finish(G);
- const t = G.qs[G.qi]; G.t = t; G.opts = [t].concat(distractors(t,3)); G.wrongThis = false; G.busy=false; G.sinceTarget = 0;
- G.slots = Array(9).fill(null);
+ if(G.qi>=G.qs.length || (G.boss && (G.hp<=0 || G.hearts<=0))) return finish(G);
+ const t = G.qs[G.qi]; G.t = t;
+ G.qmode = G.boss ? (Math.random()<.5?1:2) : G.mode;
+ G.opts = [t].concat(distractors(t,3)); G.wrongThis = false; G.busy=false; G.sinceTarget = 0;
+ G.slots = Array(9).fill(null); G.gold = Array(9).fill(false);
  G.holes.forEach(h=>h.className='hole');
- $('#score').textContent = `第 ${G.qi+1}/${G.qs.length} 题 · ✔ ${G.right}`;
- const listenOnly = G.mode===1;
- $('#prompt').innerHTML = listenOnly
-  ? `<button class="speak" id="again">🔊</button><div><div class="pz">听一听，打中它！</div><div class="tip">听不清就点喇叭再听一遍</div></div>`
-  : `<div class="pe">${t.em}</div><div><div class="pz">${t.zh}</div><div class="tip">打中对应的英文单词</div></div>`;
- if(listenOnly){ $('#again').onclick = ()=>say(t.en); later(()=>say(t.en), 300); }
+ hud(G);
+ if(G.qmode===1){
+  $('#prompt').innerHTML = `<button class="speak" id="again">🔊</button><div><div class="pz">听一听，打中它！</div><div class="tip">听不清就点喇叭再听一遍</div></div>`;
+  $('#again').onclick = ()=>say(t.en); later(()=>say(t.en), 300);
+ } else {
+  $('#prompt').innerHTML = `<div class="pe">${t.em}</div><div><div class="pz">${t.zh}</div><div class="tip">打中对应的英文单词</div></div>`;
+ }
  // 计时条
- const start = Date.now(); const bar = $('#tbar');
- timers.push(setInterval(()=>{ const p = 1-(Date.now()-start)/Q_TIME; bar.style.width = Math.max(0,p*100)+'%'; if(p<=0) timeout(G); }, 100));
- // 地鼠出洞节奏
+ const qt = G.boss ? 12000 : Q_TIME, start = Date.now(), bar = $('#tbar');
+ timers.push(setInterval(()=>{ const p = 1-(Date.now()-start)/qt; bar.style.width = Math.max(0,p*100)+'%'; if(p<=0) timeout(G); }, 100));
+ // 连击越高，地鼠冒得越快、停得越短
+ const lvl = Math.min(G.combo, 8) + (G.boss?2:0);
+ const gap = 900 - lvl*45, stay = 2900 - lvl*130;
  const pop = (forceT)=>{
   if(G.busy) return;
-  const up = G.slots.filter(Boolean).length;
-  if(up < 3){
-   const empty = G.slots.map((s,i)=>s?null:i).filter(i=>i!==null);
-   const hi = empty[Math.random()*empty.length|0];
-   const onField = G.slots.filter(Boolean).map(w=>w.en);
-   let w;
-   if(!onField.includes(t.en) && (forceT===true || G.sinceTarget>=2 || (forceT!==false && Math.random()<.3))){ w = t; G.sinceTarget = 0; }
-   else { const c = G.opts.filter(o=>o.en!==t.en && !onField.includes(o.en)); w = c[Math.random()*c.length|0] || t; if(w!==t) G.sinceTarget++; }
-   G.slots[hi] = w; const h = G.holes[hi]; h.querySelector('.sign').textContent = w.en; h.className='hole up';
-   later(()=>{ if(G.slots[hi]===w && !G.busy){ G.slots[hi]=null; h.className='hole'; } }, 2900);
-  }
+  if(G.slots.filter(Boolean).length >= 3) return;
+  const empty = G.slots.map((s,i)=>s?null:i).filter(i=>i!==null);
+  const hi = empty[Math.random()*empty.length|0];
+  const onField = G.slots.filter(Boolean).map(w=>w.en);
+  let w;
+  if(!onField.includes(t.en) && (forceT===true || G.sinceTarget>=2 || (forceT!==false && Math.random()<.3))){ w = t; G.sinceTarget = 0; }
+  else { const c = G.opts.filter(o=>o.en!==t.en && !onField.includes(o.en)); w = c[Math.random()*c.length|0] || t; if(w!==t) G.sinceTarget++; }
+  const gold = w===t && !G.boss && Math.random()<GOLD_RATE;
+  G.slots[hi] = w; G.gold[hi] = gold;
+  const h = G.holes[hi]; h.querySelector('.sign').textContent = w.en; h.className = 'hole up' + (gold?' gold':'');
+  later(()=>{ if(G.slots[hi]===w && !G.busy){ G.slots[hi]=null; G.gold[hi]=false; h.className='hole'; } }, stay);
  };
  // 开场同时冒 3 只（目标在随机位置），避免“打第一只就对”
  later(()=>{ const k = Math.random()*3|0; for(let j=0;j<3;j++) pop(j===k); }, 600);
- later(()=>timers.push(setInterval(pop, 900)), 1500);
+ const loop = ()=>{ pop(); later(loop, gap); };
+ later(loop, 1500);
 }
 function hit(G,i){
  if(G.busy) return; const w = G.slots[i]; const h = G.holes[i];
  if(!w) return;
  sfx.bonk();
- const boom = document.createElement('div'); boom.className='boom';
  if(w.en===G.t.en){
-  G.busy = true; h.className='hole up hit'; boom.textContent='⭐'; sfx.ok();
-  if(!G.wrongThis) G.right++;
+  G.busy = true; h.classList.add('hit'); sfx.ok(); say(G.t.en);
   record(G.t.id, !G.wrongThis);
-  say(G.t.en);
-  cheer(G.wrongThis ? 'OK!' : ['Great!','Good job!','Super!','Yes!'][Math.random()*4|0]);
-  G.qi++; later(()=>nextQ(G), 1300);
+  let msg;
+  if(!G.wrongThis){
+   G.right++; G.combo++; G.maxCombo = Math.max(G.maxCombo, G.combo);
+   let pts = 10 + 2*Math.min(G.combo-1, 10); if(G.gold[i]){ pts *= 2; G.golds++; }
+   G.score += pts; floatTxt(h, (G.gold[i]?'💰':'⭐')+'+'+pts);
+   msg = G.gold[i] ? '金色地鼠 ×2！' : G.combo>=8 ? 'Amazing! 🔥'+G.combo : G.combo>=5 ? 'Super! 🔥'+G.combo : G.combo>=3 ? '🔥 '+G.combo+' 连击！' : ['Great!','Good job!','Yes!'][Math.random()*3|0];
+  } else { floatTxt(h, '⭐'); msg = 'OK!'; }
+  if(G.boss){
+   G.hp--; const k = $('#king'); k.classList.remove('ouch'); void k.offsetWidth; k.classList.add('ouch'); tone(110,.25,'square',.15);
+   msg = G.hp>0 ? '打中大王！💥' : '打败大王！🎉';
+  }
+  cheer(msg); hud(G);
+  G.qi++; later(()=>nextQ(G), G.boss && G.hp<=0 ? 1500 : 1300);
  } else {
-  h.className='hole up miss'; boom.textContent='❌'; sfx.bad();
+  h.classList.add('miss'); floatTxt(h, '❌'); sfx.bad(); G.combo = 0;
   if(!G.wrongThis){ G.wrongThis = true; G.wrongs.push(G.t); }
-  later(()=>{ if(G.slots[i]===w){ G.slots[i]=null; h.className='hole'; } }, 400);
-  if(G.mode===1) later(()=>say(G.t.en), 450);
+  later(()=>{ if(G.slots[i]===w){ G.slots[i]=null; G.gold[i]=false; h.className='hole'; } }, 400);
+  if(G.boss){
+   G.hearts--; hud(G);
+   if(G.hearts<=0){ G.busy = true; record(G.t.id, false); cheer('大王赢了这局…'); later(()=>finish(G), 1300); return; }
+  } else hud(G);
+  if(G.qmode===1) later(()=>say(G.t.en), 450);
  }
- h.appendChild(boom); setTimeout(()=>boom.remove(), 700);
 }
 function timeout(G){
- if(G.busy) return; G.busy = true; clearTimers();
+ if(G.busy) return; G.busy = true; clearTimers(); G.combo = 0;
  if(!G.wrongThis){ G.wrongThis = true; G.wrongs.push(G.t); }
  record(G.t.id, false);
+ if(G.boss) G.hearts--;
+ hud(G);
  G.holes.forEach(h=>h.className='hole');
  const h = G.holes[4]; h.querySelector('.sign').textContent = G.t.en; h.className='hole up hit';
  $('#prompt').innerHTML = `<div class="pe">${G.t.em}</div><div><div class="pz">${esc(G.t.en)} = ${G.t.zh}</div><div class="tip">时间到，记住它哦</div></div>`;
@@ -330,10 +400,28 @@ function timeout(G){
 }
 function finish(G){
  clearTimers();
- const acc = G.right/G.qs.length, st = starsFor(acc);
- if(G.u>=0) setStar(G.u, G.mode, st);
- S.log.push({d:new Date().toISOString().slice(0,16), u:G.u, m:G.mode, acc:Math.round(acc*100)}); if(S.log.length>200) S.log.shift(); save();
- result(G.right, G.qs.length, st, G.wrongs, ()=>whack(G.u,G.mode,G.u<0?ALL.filter(w=>isWeak(w.id)).concat([]):G.pool), G.u<0?'home()':`unit(${G.u})`);
+ let st, extra = '', title = null, line;
+ if(G.boss){
+  const win = G.hp<=0;
+  st = win ? Math.max(1, G.hearts) : 0;
+  title = win ? '打败地鼠大王！' : '大王太厉害了，再来挑战！';
+  line = `打中大王 <b>${BOSS_HP-Math.max(0,G.hp)}</b> / ${BOSS_HP} 次 · 剩余生命 ${'❤️'.repeat(Math.max(0,G.hearts))||'0'}`;
+  if(win && !S.badges[G.u]){ S.badges[G.u] = true; extra += `<div class="newbadge">🏅 获得 Unit ${G.u+1} 徽章！</div>`; }
+ } else {
+  st = starsFor(G.right/G.qs.length);
+  line = `答对 <b>${G.right}</b> / ${G.qs.length}（${Math.round(G.right/G.qs.length*100)}%）`;
+ }
+ line += `<div class="scoreline">得分 <b>${G.score}</b> · 最高连击 🔥${G.maxCombo}${G.golds?` · 金色地鼠 💰×${G.golds}`:''}</div>`;
+ let nf = [];
+ if(G.u>=0){
+  const key = 'u'+G.u+'m'+G.mode;
+  if(G.score > (S.best[key]||0)){ if(S.best[key]) extra += '<div class="newbadge">🏆 新纪录！</div>'; S.best[key] = G.score; }
+  nf = award(G.u, G.mode, st);
+ }
+ S.log.push({d:new Date().toISOString().slice(0,16), u:G.u, m:G.mode, acc:G.boss ? (G.hp<=0?100:0) : Math.round(G.right/G.qs.length*100)});
+ if(S.log.length>200) S.log.shift(); save();
+ result({title, st, line, wrongs:G.wrongs, extra, nf,
+  replay:()=>G.u<0 ? review() : whack(G.u, G.mode, G.pool), back: G.u<0 ? 'home()' : `unit(${G.u})`});
 }
 
 // ===== 拼一拼 =====
@@ -346,9 +434,9 @@ function spell(u){
 function spellQ(G){
  clearTimers();
  if(G.qi>=G.qs.length){
-  const acc = G.right/G.qs.length, st = starsFor(acc); setStar(G.u,3,st);
+  const acc = G.right/G.qs.length, st = starsFor(acc); const nf = award(G.u,3,st);
   S.log.push({d:new Date().toISOString().slice(0,16), u:G.u, m:3, acc:Math.round(acc*100)}); save();
-  return result(G.right, G.qs.length, st, G.wrongs, ()=>spell(G.u), `unit(${G.u})`);
+  return result({st, nf, wrongs:G.wrongs, line:`拼对 <b>${G.right}</b> / ${G.qs.length}（${Math.round(acc*100)}%）`, replay:()=>spell(G.u), back:`unit(${G.u})`});
  }
  const t = G.qs[G.qi], letters = t.en.split('');
  const extra = shuffle('abcdefghijklmnopqrstuvwxyz'.split('').filter(c=>!t.en.toLowerCase().includes(c))).slice(0, letters.length<=3?2:3);
@@ -372,22 +460,47 @@ function spellQ(G){
  $('#hint').onclick = ()=>{ if(pos>=letters.length) return; wrong = true; const b=[...document.querySelectorAll('.tile:not(.used)')].find(x=>x.textContent===letters[pos]); if(b) put(b); };
 }
 
-// ===== 结果 / 错词本 =====
+// ===== 结果 / 奖励 / 错词本 =====
+// 记星并返回这次新解锁的伙伴
+function award(u, m, st){
+ const before = totalStars(); setStar(u, m, st); const after = totalStars();
+ return FRIENDS.filter(f=>f.need>before && f.need<=after);
+}
 let replayFn = null;
-function result(right, total, st, wrongs, replay, back){
- replayFn = replay;
- if(st>=1) sfx.win(); else sfx.bad();
- const uniq = [...new Map(wrongs.map(w=>[w.id,w])).values()];
- app.innerHTML = `<div class="result"><div style="font-size:26px;font-weight:800">${st>=3?'太棒了！全对！':st>=2?'很棒！':st>=1?'过关啦！':'差一点点，再来一次！'}</div>
-  <div class="bigstars">${starHTML(st)}</div><div style="font-size:20px">答对 <b>${right}</b> / ${total}（${Math.round(right/total*100)}%）</div>
+function result(o){
+ replayFn = o.replay;
+ if(o.st>=1 || (o.nf&&o.nf.length)) sfx.win(); else sfx.bad();
+ const st = o.st;
+ const title = o.title || (st>=3?'太棒了！全对！':st>=2?'很棒！':st>=1?'过关啦！':'差一点点，再来一次！');
+ const uniq = [...new Map(o.wrongs.map(w=>[w.id,w])).values()];
+ const nf = (o.nf||[]).map(f=>`<div class="newfriend" onclick="say('${f.en}')"><span>${f.em}</span><div>新伙伴加入！<br><b>${f.en}</b> ${f.zh}</div></div>`).join('');
+ app.innerHTML = `<div class="result"><div style="font-size:26px;font-weight:800">${title}</div>
+  <div class="bigstars">${starHTML(st)}</div><div style="font-size:20px">${o.line}</div>${o.extra||''}${nf}
   ${uniq.length?`<div style="margin-top:14px;color:#a0522d">这些词再记一记（点一下听发音）：</div><div class="wl">${uniq.map(w=>`<span class="chip" onclick="say('${esc(w.en).replace(/&#39;/g,"\\'")}')">${w.em} ${esc(w.en)} ${w.zh}</span>`).join('')}</div>`:''}
-  <div style="margin-top:18px;display:flex;gap:12px;justify-content:center"><button class="btn" onclick="replayFn()">🔁 再玩一次</button><button class="btn gray" onclick="${back}">◀ 返回</button></div>
-  <div style="margin-top:10px;color:#888;font-size:14px">60% 得 1 星过关，80% 得 2 星，全对 3 星</div></div>`;
+  <div style="margin-top:18px;display:flex;gap:12px;justify-content:center"><button class="btn" onclick="replayFn()">🔁 再玩一次</button><button class="btn gray" onclick="${o.back}">◀ 返回</button></div>
+  <div style="margin-top:10px;color:#888;font-size:14px">60% 得 1 星过关，80% 得 2 星，全对 3 星；每攒 3 颗星解锁一个新伙伴</div></div>`;
+ if(o.nf && o.nf.length) later(()=>say(o.nf.map(f=>f.en).join(', ')), 900);
 }
 function review(){
  const weak = ALL.filter(w=>isWeak(w.id));
  if(!weak.length){ sfx.ok(); alert('错词本是空的，继续闯关吧！'); return; }
  whack(-1, 1, weak);
+}
+
+// ===== 伙伴图鉴 =====
+function album(){
+ clearTimers();
+ const total = totalStars();
+ const cards = FRIENDS.map(f=>{
+  const ok = total>=f.need;
+  return ok ? `<div class="fcard ${S.pet===f.em?'cur':''}" onclick="S.pet='${f.em}';save();say('${f.en}');album()"><div class="fe">${f.em}</div><b>${f.en}</b><div>${f.zh}</div></div>`
+            : `<div class="fcard off"><div class="fe">❓</div><b>还差 ${f.need-total} ⭐</b><div>&nbsp;</div></div>`;
+ }).join('');
+ const badges = UNITS.map((U,i)=>`<div class="badge ${S.badges[i]?'':'off'}"><div class="fe">🏅</div>Unit ${i+1}<div>${S.badges[i]?'已打败大王':'未获得'}</div></div>`).join('');
+ app.innerHTML = `<div class="bar"><button class="btn gray small" onclick="home()">◀ 返回</button><div class="grow">🎒 伙伴图鉴 · ${FRIENDS.filter(f=>total>=f.need).length}/${FRIENDS.length}</div></div>
+  <div class="sub">点一个伙伴让它陪你闯关（还能听它的英文名）。每攒 3 颗 ⭐ 解锁一个新伙伴。</div>
+  <div class="fgrid">${cards}</div>
+  <h3 style="margin:22px 0 8px">单元徽章 · 打败每个单元的地鼠大王获得</h3><div class="fgrid">${badges}</div>`;
 }
 
 // ===== 家长页 =====
@@ -398,14 +511,14 @@ function parent_(){
  const top = ALL.filter(w=>S.w[w.id]&&S.w[w.id].x).sort((a,b)=>S.w[b.id].x-S.w[a.id].x).slice(0,15);
  const log = S.log.slice(-10).reverse();
  app.innerHTML = `<div class="bar"><button class="btn gray small" onclick="home()">◀ 返回</button><div class="grow">👨‍👩‍👦 家长页</div></div>
- <div class="panel"><h3>各单元进度</h3><table><tr><th>单元</th><th>星星（学/听/看/拼）</th><th>练过</th><th>待巩固</th></tr>${rows}</table></div>
+ <div class="panel"><h3>各单元进度</h3><table><tr><th>单元</th><th>星星（学/听/看/拼/王）</th><th>练过</th><th>待巩固</th></tr>${rows}</table></div>
  <div class="panel"><h3>最常错的词</h3>${top.length?top.map(w=>`<span class="chip" onclick="say('${esc(w.en).replace(/&#39;/g,"\\'")}')">${esc(w.en)} ${w.zh} ✗${S.w[w.id].x} ✔${S.w[w.id].r}</span>`).join(' '):'还没有数据'}</div>
  <div class="panel"><h3>最近 10 次练习</h3>${log.length?`<table>${log.map(l=>`<tr><td>${l.d.replace('T',' ')}</td><td>${l.u<0?'错词本':'U'+(l.u+1)+' '+MODES[l.m].name}</td><td>${l.acc}%</td></tr>`).join('')}</table>`:'还没有记录'}</div>
  <div class="panel"><h3>设置</h3>
   <p>朗读语速：<input type="range" min="0.5" max="1.1" step="0.1" value="${S.set.rate}" oninput="S.set.rate=+this.value;save();this.nextElementSibling.textContent=this.value"> <span>${S.set.rate}</span> <button class="btn gray small" onclick="say('elephant')">试听</button></p>
   <p><label><input type="checkbox" ${S.set.unlockAll?'checked':''} onchange="S.set.unlockAll=this.checked;save()"> 解锁全部关卡（老师讲到哪就练哪时用）</label></p>
   <p><button class="btn gray small" onclick="if(confirm('清空全部星星和练习记录？此操作不能撤销。')){S=def();save();home();}">清空进度</button></p>
-  <p style="color:#888;font-size:13px">词表：人教 PEP 三年级上册（2024 新版）6 个单元共 108 词。进度只存在这台设备的浏览器里，不联网、不上传。</p></div>`;
+  <p style="color:#888;font-size:13px">v1.1 · 词表：人教 PEP 三年级上册（2024 新版）6 个单元共 108 词。进度只存在这台设备的浏览器里，不联网、不上传。</p></div>`;
 }
 home();
 </script>
